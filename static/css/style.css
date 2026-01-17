@@ -2,7 +2,7 @@
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     background-color: #f8f9fa;
-    transition: margin-left 0.3s ease; /* 添加过渡效果 */
+    transition: all 0.3s ease; /* 添加过渡效果 */
     padding-top: 20px;
 }
 
@@ -18,6 +18,12 @@ body {
     background-color: #343a40;
     min-height: 100vh;
     transition: all 0.3s ease; /* 添加过渡效果 */
+    width: 250px; /* 展开时的宽度 */
+}
+
+/* 侧边栏折叠样式 */
+.sidebar.collapsed {
+    width: 60px; /* 折叠时的宽度 */
 }
 
 /* 表单元素样式优化 */
@@ -134,7 +140,7 @@ table {
     border-top: none;
 }
 
-/* 响应式表格 */
+/* 响应式设计 */
 .table-responsive {
     border: none;
 }
@@ -169,6 +175,33 @@ table {
     margin-bottom: 8px;
     border-radius: 0 20px 20px 0;
     transition: all 0.3s;
+    display: flex;
+    align-items: center;
+}
+
+.sidebar .nav-link i {
+    margin-right: 8px;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.sidebar .nav-link .nav-text {
+    margin-left: 8px;
+}
+
+/* 当侧边栏折叠时隐藏文本 */
+.sidebar.collapsed .nav-link {
+    justify-content: center;
+    padding: 15px 0;
+    text-align: center;
+}
+
+.sidebar.collapsed .nav-link .nav-text {
+    display: none;
+}
+
+.sidebar.collapsed .nav-link i {
+    margin-right: 0;
 }
 
 .sidebar .nav-link:hover {
@@ -184,130 +217,61 @@ table {
 /* 主要内容区域 */
 main {
     margin-top: 20px;
+    transition: all 0.3s ease;
+    padding-right: 15px;
+    padding-left: 15px;
 }
 
-.card-title {
-    color: #007bff;
-    border-bottom: 1px solid #dee2e6;
-    padding-bottom: 0.5rem;
+/* 侧边栏展开时的主要内容区域 (默认状态) */
+main.sidebar-expanded {
+    margin-left: 250px;
+    width: calc(100% - 250px);
 }
 
-/* 投资纪律页面样式 */
-.investment-discipline h2 {
-    color: #343a40;
-    margin-bottom: 1.5rem;
-    border-bottom: 2px solid #007bff;
-    padding-bottom: 10px;
+/* 侧边栏折叠时的主要内容区域 */
+main.sidebar-collapsed {
+    margin-left: 60px;
+    width: calc(100% - 60px);
 }
 
-.investment-discipline h3 {
-    color: #495057;
+/* 默认情况下主要内容区域的样式 - 侧边栏展开状态 */
+main#main-content {
+    margin-left: 250px;
+    width: calc(100% - 250px);
 }
 
-.investment-discipline ol, .investment-discipline ul {
-    padding-left: 1.5rem;
-}
-
-/* 宏观数据页面样式 */
-.macro-data h2 {
-    color: #343a40;
-    margin-bottom: 1.5rem;
-    border-bottom: 2px solid #28a745;
-    padding-bottom: 10px;
-}
-
-/* 止盈止损页面样式 */
-.stop-loss-profit h2 {
-    color: #343a40;
-    margin-bottom: 1.5rem;
-    border-bottom: 2px solid #dc3545;
-    padding-bottom: 10px;
-}
-
-/* 优化止盈止损计算器卡片 */
-.calculator-card {
-    background: #ffffff;
-    border-radius: 10px;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.calculator-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
-}
-
-/* 优化结果卡片 */
-.result-card {
-    background: #ffffff;
-    border-radius: 10px;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
-}
-
-/* 优化标签页样式 */
-.nav-tabs .nav-link {
-    color: #495057;
-    border: 1px solid transparent;
-    border-top-left-radius: 0.375rem;
-    border-top-right-radius: 0.375rem;
-    transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
-}
-
-.nav-tabs .nav-link.active {
-    color: #495057;
-    background-color: #ffffff;
-    border-color: #dee2e6 #dee2e6 #ffffff;
-}
-
-.nav-tabs .nav-link:hover {
-    border-color: #e9ecef #e9ecef #dee2e6;
-}
-
-/* 优化表格样式 */
-.table-hover tbody tr:hover {
-    background-color: rgba(0, 123, 255, 0.05);
-}
-
-/* 优化手风琴样式 */
-.accordion-item {
-    border: 1px solid rgba(0, 0, 0, 0.125);
-    border-radius: 0.5rem;
-    margin-bottom: 10px;
-    overflow: hidden;
-}
-
-.accordion-button {
-    font-weight: 600;
-}
-
-.accordion-button:not(.collapsed) {
-    background-color: rgba(0, 123, 255, 0.1);
-    color: #007bff;
-}
-
-/* 响应式设计 */
+/* 响应式设计 - 仅在小于768px的屏幕上应用 */
 @media (max-width: 767.98px) {
     .sidebar {
-        min-width: 60px;
-        width: 60px;
-        padding-top: 48px;
+        width: 0 !important;
+        transform: translateX(-100%);
+        visibility: hidden;
     }
     
-    .sidebar .nav-link span {
-        font-size: 1.2rem;
+    .sidebar.expanded {
+        width: 250px !important;
+        transform: translateX(0);
+        visibility: visible;
     }
     
-    .sidebar .nav-link:not(:first-child) {
-        display: none;
+    main#main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
     }
     
-    main {
-        padding-left: 60px;
+    main.sidebar-collapsed {
+        width: 100% !important;
+        margin-left: 0 !important;
+    }
+    
+    main.no-sidebar {
+        margin-left: 0 !important;
+        width: 100% !important;
     }
 }
 
 /* 导航链接图标样式 */
-.nav-link svg {
+.nav-link i {
     margin-right: 8px;
     vertical-align: middle;
 }
