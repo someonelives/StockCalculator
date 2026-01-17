@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}宏观数据 - 投资网站{% endblock %}
+
+{% block header %}宏观数据{% endblock %}
+
+{% block content %}
+<div class="macro-data">
+    <h2>宏观数据分析</h2>
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <h3 class="card-title">宏观经济指标</h3>
+            <p class="card-text">本部分将展示重要的宏观经济数据，包括GDP增长率、通货膨胀率、失业率等关键指标，帮助投资者了解整体经济状况。</p>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">GDP数据</h5>
+                            <p class="card-text">国内生产总值是衡量国家经济活动最重要的指标之一。</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">CPI数据</h5>
+                            <p class="card-text">消费者价格指数反映了物价水平的变化，是衡量通胀的重要指标。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <h3 class="card-title">央行政策</h3>
+            <p class="card-text">利率政策、货币政策等对金融市场有重要影响。</p>
+        </div>
+    </div>
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <h3 class="card-title">国际经济环境</h3>
+            <p class="card-text">全球经济形势、国际贸易关系等对投资市场的影响。</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 投资网站{% endblock %}
+
+{% block header %}首页{% endblock %}
+
+{% block content %}
+<div class="investment-discipline">
+    <h2>投资纪律铁律</h2>
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <h3 class="card-title">铁律（风险管理）</h3>
+            <p class="card-text">锁定 2% 账户风险模型和 5%-7% 的强制止损标准。这意味着任何单笔交易的风险不应超过账户总金额的2%，当亏损达到账户总额的5%-7%时必须立即止损。</p>
+        </div>
+    </div>
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <h3 class="card-title">进攻（获利逻辑）</h3>
+            <p class="card-text">明确 3:1 的盈亏比要求和"三段式"分批止盈法。每笔交易的潜在盈利至少应该是潜在亏损的三倍，并采用分批卖出的方式锁定利润。</p>
+        </div>
+    </div>
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <h3 class="card-title">心法（心态控制）</h3>
+            <p class="card-text">包含"看不懂就不做"和"接受亏损作为成本"的心理建设。只投资自己能够理解的标的，将亏损视为交易过程中不可避免的成本，而不是失败。</p>
+        </div>
+    </div>
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <h3 class="card-title">每日自检 KPI</h3>
+            <p class="card-text">四个简单的问题，帮你每天收盘后快速找回控制感：</p>
+            <ol>
+                <li>今天的交易是否符合我的投资计划？</li>
+                <li>我是否遵守了风险管理和止损规则？</li>
+                <li>我今天学到了什么新的投资知识？</li>
+                <li>明天我应该重点关注哪些市场动态？</li>
+            </ol>
+        </div>
+    </div>
+</div>
+{% endblock %}

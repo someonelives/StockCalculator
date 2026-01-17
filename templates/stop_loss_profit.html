@@ -1,0 +1,759 @@
+{% extends "base.html" %}
+
+{% block title %}止盈止损 - 投资网站{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- 主要计算卡片 -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title mb-0"><i class="fas fa-calculator me-2"></i>止盈止损计算器</h3>
+                </div>
+                <div class="card-body">
+                    <form id="calculator-form">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="stockName" class="form-label fw-bold">股票名称</label>
+                                <input type="text" class="form-control form-control-sm" id="stockName" placeholder="请输入股票名称">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="principalAmount" class="form-label fw-bold">本金总额</label>
+                                <input type="number" class="form-control form-control-sm" id="principalAmount" placeholder="请输入本金总额" min="0" step="any">
+                            </div>
+                        </div>
+                        
+                        <div class="row g-3 mt-1">
+                            <div class="col-md-6">
+                                <label for="buyPrice" class="form-label fw-bold">买入价位</label>
+                                <input type="number" class="form-control form-control-sm" id="buyPrice" placeholder="请输入买入价位" min="0" step="any">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="investmentStyle" class="form-label fw-bold">投资风格</label>
+                                <select class="form-select form-select-sm" id="investmentStyle">
+                                    <option value="">请选择投资风格</option>
+                                    <option value="aggressive">追涨/打板风格 (3%-4%)</option>
+                                    <option value="trend" selected>中线趋势风格 (5%-7%)</option>
+                                    <option value="support">左侧潜伏/箱体风格 (8%-10%)</option>
+                                    <option value="atr">波动率风格 (动态比例)</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="row g-3 mt-1">
+                            <div class="col-md-6">
+                                <label for="customStopLoss" class="form-label fw-bold">止损百分比 (%) *</label>
+                                <input type="number" class="form-control form-control-sm" id="customStopLoss" placeholder="请输入止损百分比" min="0" step="0.01" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="profitTakingPlan" class="form-label fw-bold" style="display:none;">止盈方案</label>
+                                <select class="form-select form-select-sm d-none" id="profitTakingPlan">
+                                    <option value="">请选择止盈方案</option>
+                                    <option value="math_base" selected>3:1 盈亏比止盈法</option>
+                                    <option value="trend_follow">趋势追踪止盈法</option>
+                                    <option value="batch_taking">分批止盈法</option>
+                                    <option value="emotion_volume">情绪与缩量止盈</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-4">
+                            <div class="col-12 text-center">
+                                <button type="submit" class="btn btn-calculate btn-lg px-5 py-2">
+                                    <i class="fas fa-calculator me-2"></i>计算止盈止损
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- 结果显示卡片 -->
+            <div id="result-card" class="card shadow mb-4 d-none">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title mb-0"><i class="fas fa-chart-line me-2"></i>计算结果</h3>
+                </div>
+                <div class="card-body">
+                    <ul class="nav nav-tabs" id="resultTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="math-base-tab" data-bs-toggle="tab" data-bs-target="#math-base" type="button" role="tab">数学基准止盈</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="trend-follow-tab" data-bs-toggle="tab" data-bs-target="#trend-follow" type="button" role="tab">趋势追踪止盈</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="batch-taking-tab" data-bs-toggle="tab" data-bs-target="#batch-taking" type="button" role="tab">分批止盈</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="emotion-volume-tab" data-bs-toggle="tab" data-bs-target="#emotion-volume" type="button" role="tab">情绪缩量止盈</button>
+                        </li>
+                    </ul>
+                    <div class="tab-content" id="resultTabContent">
+                        <div class="tab-pane fade show active" id="math-base" role="tabpanel">
+                            <div class="row mt-3">
+                                <!-- 左侧计算结果 -->
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-primary text-white">
+                                            <h5 class="card-title mb-0">计算结果</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <table class="table table-hover">
+                                                <tbody>
+                                                    <tr>
+                                                        <td width="40%"><strong>股票名称</strong></td>
+                                                        <td id="result-stock-name-math-base">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>买入价位</strong></td>
+                                                        <td id="result-buy-price-math-base">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>推荐买入股数</strong></td>
+                                                        <td id="result-share-count-math-base">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>持仓金额</strong></td>
+                                                        <td id="result-position-amount-math-base">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>持仓占比</strong></td>
+                                                        <td id="result-position-ratio-math-base">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>止损位</strong></td>
+                                                        <td id="result-stop-loss-price-math-base">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>预计损失</strong></td>
+                                                        <td id="result-stop-loss-amount-math-base">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>止盈位</strong></td>
+                                                        <td id="result-take-profit-price-math-base">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>预期盈利</strong></td>
+                                                        <td id="result-take-profit-amount-math-base">-</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 右侧操作方法 -->
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-info text-white">
+                                            <h5 class="card-title mb-0">操作方法</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <h6><strong>技术结构匹配模式 (止损 8%-10%) 匹配 3:1 盈亏比止盈法</strong></h6>
+                                            <p><strong>适用场景：</strong>左侧埋伏或在箱体底部支撑位建仓。</p>
+                                            <p><strong>止损标准：</strong>宽止损。因为买入位置较低，需要容忍股价在结构底部的反复磨底。</p>
+                                            <p><strong>止盈逻辑：</strong>"死磕赔率"。因为止损宽（10%），如果你只赚 10% 就走，长期下来账户无法增长。你必须死守到 30% 以上的盈利目标。</p>
+                                            <div class="alert alert-light border">
+                                                <strong>操作指令：</strong><br>
+                                                当股价达到 <span id="operation-target-price-math-base" class="fw-bold">--</span> 时，<br>
+                                                卖出全部 <span id="operation-share-count-math-base" class="fw-bold">--</span> 股
+                                            </div>
+                                            <p><strong>风格特点：</strong>低频交易，用较轻的仓位和较大的空间换取长线确定性。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="tab-pane fade" id="trend-follow" role="tabpanel">
+                            <div class="row mt-3">
+                                <!-- 左侧计算结果 -->
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-primary text-white">
+                                            <h5 class="card-title mb-0">计算结果</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <table class="table table-hover">
+                                                <tbody>
+                                                    <tr>
+                                                        <td width="40%"><strong>股票名称</strong></td>
+                                                        <td id="result-stock-name-trend-follow">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>买入价位</strong></td>
+                                                        <td id="result-buy-price-trend-follow">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>推荐买入股数</strong></td>
+                                                        <td id="result-share-count-trend-follow">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>持仓金额</strong></td>
+                                                        <td id="result-position-amount-trend-follow">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>持仓占比</strong></td>
+                                                        <td id="result-position-ratio-trend-follow">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>止损位</strong></td>
+                                                        <td id="result-stop-loss-price-trend-follow">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>预计损失</strong></td>
+                                                        <td id="result-stop-loss-amount-trend-follow">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>止盈位</strong></td>
+                                                        <td id="result-take-profit-price-trend-follow">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>预期盈利</strong></td>
+                                                        <td id="result-take-profit-amount-trend-follow">-</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 右侧操作方法 -->
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-info text-white">
+                                            <h5 class="card-title mb-0">操作方法</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <h6><strong>波动率匹配模式 (ATR 动态) 匹配 趋势追踪止盈法 (Trailing Stop)</strong></h6>
+                                            <p><strong>适用场景：</strong>北交所、科创板等高波动、无涨跌幅限制或弹性极大的品种。</p>
+                                            <p><strong>止损标准：</strong>根据 ATR 指标动态设定，防止被无效的波动扫损。</p>
+                                            <p><strong>止盈逻辑：</strong>"均线过滤"。只要趋势没有发生结构性破坏（跌破 20 日均线），就完全屏蔽价格噪音，死拿不动。</p>
+                                            <div class="alert alert-light border">
+                                                <strong>操作指令：</strong><br>
+                                                当股价跌破20日移动平均线时，<br>
+                                                卖出全部 <span id="operation-share-count-trend-follow" class="fw-bold">--</span> 股<br>
+                                                （具体卖出价位根据实时20日均线决定）
+                                            </div>
+                                            <p><strong>风格特点：</strong>"抓大放小"。这是捕捉 50%-100% 级别大浪的核心工具，也是 6 个月内实现 3.25 倍总资产跨越的"杀手锏"。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="tab-pane fade" id="batch-taking" role="tabpanel">
+                            <div class="row mt-3">
+                                <!-- 左侧计算结果 -->
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-primary text-white">
+                                            <h5 class="card-title mb-0">计算结果</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <table class="table table-hover">
+                                                <tbody>
+                                                    <tr>
+                                                        <td width="40%"><strong>股票名称</strong></td>
+                                                        <td id="result-stock-name-batch-taking">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>买入价位</strong></td>
+                                                        <td id="result-buy-price-batch-taking">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>推荐买入股数</strong></td>
+                                                        <td id="result-share-count-batch-taking">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>持仓金额</strong></td>
+                                                        <td id="result-position-amount-batch-taking">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>持仓占比</strong></td>
+                                                        <td id="result-position-ratio-batch-taking">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>止损位</strong></td>
+                                                        <td id="result-stop-loss-price-batch-taking">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>预计损失</strong></td>
+                                                        <td id="result-stop-loss-amount-batch-taking">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>止盈位</strong></td>
+                                                        <td id="result-take-profit-price-batch-taking">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>预期盈利</strong></td>
+                                                        <td id="result-take-profit-amount-batch-taking">-</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 右侧操作方法 -->
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-info text-white">
+                                            <h5 class="card-title mb-0">操作方法</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <h6><strong>标准趋势匹配模式 (止损 5%-7%) 匹配 分批止盈法（三段式）</strong></h6>
+                                            <p><strong>适用场景：</strong>沿着均线稳健攀升的个股（如宗申动力）。</p>
+                                            <p><strong>止损标准：</strong>标准趋势止损。给予股价在均线附近震荡的容错空间。</p>
+                                            <p><strong>止盈逻辑：</strong>"步步为营"。通过 1:1 保护、2:1 锁定、最后 1/3 放飞。</p>
+                                            <div class="alert alert-light border">
+                                                <strong>操作指令：</strong><br>
+                                                第一目标位：股价达到 <span id="operation-target-price-first-batch" class="fw-bold">--</span> 时，<br>
+                                                卖出 <span id="operation-first-batch-share-count" class="fw-bold">--</span> 股（1/3仓位）<br><br>
+                                                
+                                                第二目标位：股价达到 <span id="operation-target-price-second-batch" class="fw-bold">--</span> 时，<br>
+                                                卖出 <span id="operation-second-batch-share-count" class="fw-bold">--</span> 股（1/3仓位）<br><br>
+                                                
+                                                第三目标位：股价达到 <span id="operation-target-price-third-batch" class="fw-bold">--</span> 时，<br>
+                                                卖出剩余 <span id="operation-third-batch-share-count" class="fw-bold">--</span> 股（1/3仓位）
+                                            </div>
+                                            <p><strong>风格特点：</strong>最推荐的王牌组合。它在心理舒适度与长期盈利之间达到了完美平衡，能有效对冲由于大盘情绪波动带来的焦虑。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="tab-pane fade" id="emotion-volume" role="tabpanel">
+                            <div class="row mt-3">
+                                <!-- 左侧计算结果 -->
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-primary text-white">
+                                            <h5 class="card-title mb-0">计算结果</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <table class="table table-hover">
+                                                <tbody>
+                                                    <tr>
+                                                        <td width="40%"><strong>股票名称</strong></td>
+                                                        <td id="result-stock-name-emotion-volume">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>买入价位</strong></td>
+                                                        <td id="result-buy-price-emotion-volume">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>推荐买入股数</strong></td>
+                                                        <td id="result-share-count-emotion-volume">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>持仓金额</strong></td>
+                                                        <td id="result-position-amount-emotion-volume">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>持仓占比</strong></td>
+                                                        <td id="result-position-ratio-emotion-volume">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>止损位</strong></td>
+                                                        <td id="result-stop-loss-price-emotion-volume">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>预计损失</strong></td>
+                                                        <td id="result-stop-loss-amount-emotion-volume">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>止盈位</strong></td>
+                                                        <td id="result-take-profit-price-emotion-volume">-</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>预期盈利</strong></td>
+                                                        <td id="result-take-profit-amount-emotion-volume">-</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 右侧操作方法 -->
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-info text-white">
+                                            <h5 class="card-title mb-0">操作方法</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <h6><strong>爆发位匹配模式 (止损 3%-4%) 匹配 情绪与缩量止盈法</strong></h6>
+                                            <p><strong>适用场景：</strong>打板、追涨或突破主升浪。</p>
+                                            <p><strong>止损标准：</strong>极窄止损。因为是爆发位，逻辑一旦证伪（不涨反跌）必须立刻撤离。</p>
+                                            <p><strong>止盈逻辑：</strong>"快进快出"。既然追求的是情绪溢价，那么当出现"天量不涨"或长上影线等超买信号时，必须果断减仓或清仓。</p>
+                                            <div class="alert alert-light border">
+                                                <strong>操作指令：</strong><br>
+                                                当出现"天量"但价格不涨，或出现长上影线时，<br>
+                                                卖出 <span id="operation-half-share-count-emotion-volume" class="fw-bold">--</span> 股（一半仓位）<br><br>
+                                                剩余 <span id="operation-half-share-count-remaining" class="fw-bold">--</span> 股（一半仓位）<br>
+                                                根据后续市场情绪变化决定是否全部卖出
+                                            </div>
+                                            <p><strong>风格特点：</strong>极高资金周转率，利用高胜率在短时间内完成利润堆砌。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 止损标准卡片 -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-info text-white">
+                    <h3 class="card-title mb-0"><i class="fas fa-shield-alt me-2"></i>四种职业交易员常用的止损标准</h3>
+                </div>
+                <div class="card-body">
+                    <div class="accordion" id="stopLossAccordion">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingOne">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne">
+                                    <strong>1. 极强爆发位止损：3% - 4%（"追涨/打板"风格）</strong>
+                                </button>
+                            </h2>
+                            <div id="collapseOne" class="accordion-collapse collapse show" data-bs-parent="#stopLossAccordion">
+                                <div class="accordion-body">
+                                    <p><strong>适用场景：</strong>股票放量突破关键压力位，或者处于极强的主升浪中。</p>
+                                    <p><strong>逻辑：</strong>这种走势讲究"唯快不破"，如果突破是真实的，它不应该回踩太多。如果跌了 3% 以上，说明突破可能是假的（假突破），必须立刻撤离。</p>
+                                    <p><strong>计算仓位：</strong>在 20 万本金下，你可以买入约 10万 - 13万。</p>
+                                    <p><strong>优点：</strong>资金利用率极高，一旦抓对，利润爆发极快。</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingTwo">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo">
+                                    <strong>2. 标准趋势止损：5% - 7%（"中线趋势"风格 —— 最推荐）</strong>
+                                </button>
+                            </h2>
+                            <div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#stopLossAccordion">
+                                <div class="accordion-body">
+                                    <p><strong>适用场景：</strong>沿着 10 日或 20 日均线向上爬升的稳健牛股。</p>
+                                    <p><strong>逻辑：</strong>这是大多数职业交易员的"甜点区"。5%-7% 的空间足以过滤掉大部分盘中的震荡波动，同时能让你保持较大的仓位。</p>
+                                    <p><strong>计算仓位：</strong>在 20 万本金下，你可以买入约 6万 - 8万。</p>
+                                    <p><strong>优点：</strong>兼顾了容错率和持仓量，心理压力相对平衡。</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingThree">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree">
+                                    <strong>3. 技术结构止损：跌破关键位（"左侧潜伏/箱体"风格）</strong>
+                                </button>
+                            </h2>
+                            <div id="collapseThree" class="accordion-collapse collapse" data-bs-parent="#stopLossAccordion">
+                                <div class="accordion-body">
+                                    <p><strong>适用场景：</strong>你买在某个支撑位附近（比如前期低点或重要均线）。</p>
+                                    <p><strong>止损比例：</strong>通常设在支撑位下方 1% - 2% 的位置。根据你买入价距离支撑位的距离，折算出的止损比例通常在 8% - 10% 左右。</p>
+                                    <p><strong>计算仓位：</strong>在 20 万本金下，你可以买入约 4万 - 5万。</p>
+                                    <p><strong>优点：</strong>逻辑性强，不容易被无谓的波动洗掉。</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingFour">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFour">
+                                    <strong>4. 波动率止损 (ATR 止损)：动态比例</strong>
+                                </button>
+                            </h2>
+                            <div id="collapseFour" class="accordion-collapse collapse" data-bs-parent="#stopLossAccordion">
+                                <div class="accordion-body">
+                                    <p><strong>工具：</strong>在看盘软件上调出 ATR 指标（平均真实波幅）。</p>
+                                    <p><strong>逻辑：</strong>如果一只股票平时每天波动就很大（如北交所或科技股），固定 5% 肯定不行。职业选手的做法是设为 1.5 或 2 倍的 ATR。</p>
+                                    <p><strong>计算方式：</strong>如果 ATR 显示该股近期平均每天波动 2 元，那你的止损位就设在买入价下方 3-4 元处。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 止盈方案卡片 -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h3 class="card-title mb-0"><i class="fas fa-money-bill-wave me-2"></i>止盈方案详解</h3>
+                </div>
+                <div class="card-body">
+                    <div class="accordion" id="profitTakingAccordion">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="ptHeadingOne">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#ptCollapseOne">
+                                    <strong>1. 核心数学基准：3:1 盈亏比止盈法</strong>
+                                </button>
+                            </h2>
+                            <div id="ptCollapseOne" class="accordion-collapse collapse show" data-bs-parent="#profitTakingAccordion">
+                                <div class="accordion-body">
+                                    <p><strong>要实现你的翻倍目标，你的预期盈利必须是止损空间的 3 倍。</strong></p>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-bordered">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>止损标准 (Risk)</th>
+                                                    <th>最低止盈目标 (Reward)</th>
+                                                    <th>预期单笔利润 (基于20万本金)</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>5%</td>
+                                                    <td>15%</td>
+                                                    <td>$80,000 \\times 15\\% = 12,000$ 元</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>7%</td>
+                                                    <td>21%</td>
+                                                    <td>$57,000 \\times 21\\% \\approx 12,000$ 元</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <p><strong>逻辑：</strong>只要你的胜率能达到 40%（做 10 次对 4 次），在 3:1 的盈亏比下，你的账户依然能稳健大幅增长。</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="ptHeadingTwo">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ptCollapseTwo">
+                                    <strong>2. 趋势追踪止盈法（最适合抓"大牛股"）</strong>
+                                </button>
+                            </h2>
+                            <div id="ptCollapseTwo" class="accordion-collapse collapse" data-bs-parent="#profitTakingAccordion">
+                                <div class="accordion-body">
+                                    <p>由于你的目标很高（6个月翻 3.25 倍），你不能只赚 15% 就走，你必须抓住几只涨幅 50% 甚至 100% 的"大浪"。</p>
+                                    <p><strong>移动均线止盈 (Trailing Stop)：</strong>买入后，只要股价不跌破 20 日均线，就死拿不动。只有当收盘价有效跌破 20 日均线时，才全仓离场。</p>
+                                    <p><strong>逻辑：</strong>这能让你在主升浪中"坐稳"，不被中间的小调整洗掉。对于要赚 45 万的计划，这种方法是抓大钱的关键。</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="ptHeadingThree">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ptCollapseThree">
+                                    <strong>3. 分批止盈法（心理最舒适）</strong>
+                                </button>
+                            </h2>
+                            <div id="ptCollapseThree" class="accordion-collapse collapse" data-bs-parent="#profitTakingAccordion">
+                                <div class="accordion-body">
+                                    <p>为了防止利润回吐导致的心态失衡，建议采用"三段式"出局：</p>
+                                    <p><strong>第一目标位（1:1 盈亏比）：</strong>当盈利达到 5% 或 7%（与止损等宽）时，卖出 1/3 仓位。<br>
+                                    <strong>作用：</strong>此时即便剩下的仓位跌回原价，你这笔交易也已经赚钱了（立于不败之地）。</p>
+                                    <p><strong>第二目标位（2:1 盈亏比）：</strong>当盈利达到 10% 或 14% 时，再卖出 1/3 仓位。<br>
+                                    <strong>作用：</strong>锁定大部分利润。</p>
+                                    <p><strong>放飞利润：</strong>剩下的 1/3 仓位，使用上述的"移动均线止盈法"，直到趋势彻底反转才卖出。</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="ptHeadingFour">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ptCollapseFour">
+                                    <strong>4. 情绪与缩量止盈（短线进阶）</strong>
+                                </button>
+                            </h2>
+                            <div id="ptCollapseFour" class="accordion-collapse collapse" data-bs-parent="#profitTakingAccordion">
+                                <div class="accordion-body">
+                                    <p>如果你的股票在短短 3-5 天内突然连续拉大阳线/涨停，且远离均线，此时：</p>
+                                    <p><strong>止盈信号：</strong>当某天出现"天量"但价格不涨，或出现长上影线时，先减仓一半。</p>
+                                    <p><strong>逻辑：</strong>这种属于超买状态，通常会有剧烈回踩。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('calculator-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // 获取表单数据
+        const stockName = document.getElementById('stockName').value;
+        const principalAmount = parseFloat(document.getElementById('principalAmount').value);
+        const buyPrice = parseFloat(document.getElementById('buyPrice').value);
+        const investmentStyle = document.getElementById('investmentStyle').value;
+        const customStopLoss = document.getElementById('customStopLoss').value;
+        
+        // 验证输入
+        if (!stockName || isNaN(principalAmount) || isNaN(buyPrice) || !investmentStyle || !customStopLoss) {
+            alert('请填写完整的信息');
+            return;
+        }
+        
+        if (principalAmount <= 0 || buyPrice <= 0 || parseFloat(customStopLoss) <= 0) {
+            alert('本金、买入价位和止损百分比必须大于0');
+            return;
+        }
+        
+        // 根据投资风格计算参数
+        let stopLossPercent, positionRatio;
+
+        // 使用自定义止损百分比
+        stopLossPercent = parseFloat(customStopLoss) / 100;
+        
+        // 根据投资风格确定仓位比例
+        switch(investmentStyle) {
+            case 'aggressive': // 追涨/打板风格 (3%-4%)
+                positionRatio = 0.55; // 20万本金下买入约11万
+                break;
+            case 'trend': // 中线趋势风格 (5%-7%)
+                positionRatio = 0.35; // 20万本金下买入约7万
+                break;
+            case 'support': // 左侧潜伏/箱体风格 (8%-10%)
+                positionRatio = 0.225; // 20万本金下买入约4.5万
+                break;
+            case 'atr': // 波动率风格 (动态比例)
+                positionRatio = 0.25; // 20万本金下买入约5万
+                break;
+            default:
+                positionRatio = 0.35;
+        }
+        
+        // 计算推荐买入金额和股数
+        const recommendedInvestment = principalAmount * positionRatio;
+        const shareCount = Math.floor(recommendedInvestment / buyPrice / 100) * 100; // 调整为100的倍数
+        
+        // 计算持仓金额和持仓占比
+        const positionAmount = shareCount * buyPrice;
+        const positionRatioPercentage = (positionAmount / principalAmount * 100).toFixed(2);
+        
+        // 计算止损价和预计损失
+        const stopLossPrice = buyPrice * (1 - stopLossPercent);
+        const stopLossAmount = shareCount * (buyPrice - stopLossPrice);
+        
+        // 计算所有止盈方案的结果
+        // 1. 数学基准止盈方案 (3:1 盈亏比)
+        const mathBaseTakeProfitRatio = 3;
+        const mathBaseTakeProfitPrice = buyPrice * (1 + stopLossPercent * mathBaseTakeProfitRatio);
+        const mathBaseTakeProfitAmount = shareCount * (mathBaseTakeProfitPrice - buyPrice);
+        
+        // 2. 趋势追踪止盈方案 (假设2:1 盈亏比)
+        const trendFollowTakeProfitRatio = 2;
+        const trendFollowTakeProfitPrice = buyPrice * (1 + stopLossPercent * trendFollowTakeProfitRatio);
+        const trendFollowTakeProfitAmount = shareCount * (trendFollowTakeProfitPrice - buyPrice);
+        
+        // 3. 分批止盈方案 (多阶段止盈)
+        const batchTakingTakeProfitRatio = 2.5; // 介于1:1和3:1之间
+        const batchTakingTakeProfitPrice = buyPrice * (1 + stopLossPercent * batchTakingTakeProfitRatio);
+        const batchTakingTakeProfitAmount = shareCount * (batchTakingTakeProfitPrice - buyPrice);
+        
+        // 4. 情绪与缩量止盈方案
+        const emotionVolumeTakeProfitRatio = 3.5; // 略高于标准
+        const emotionVolumeTakeProfitPrice = buyPrice * (1 + stopLossPercent * emotionVolumeTakeProfitRatio);
+        const emotionVolumeTakeProfitAmount = shareCount * (emotionVolumeTakeProfitPrice - buyPrice);
+        
+        // 更新所有标签页的结果显示
+        
+        // 数学基准止盈方案结果
+        document.getElementById('result-stock-name-math-base').textContent = stockName;
+        document.getElementById('result-buy-price-math-base').textContent = buyPrice.toFixed(2) + ' 元';
+        document.getElementById('result-share-count-math-base').textContent = shareCount + ' 股';
+        document.getElementById('result-position-amount-math-base').textContent = positionAmount.toFixed(2) + ' 元';
+        document.getElementById('result-position-ratio-math-base').textContent = positionRatioPercentage + '%';
+        document.getElementById('result-stop-loss-price-math-base').textContent = stopLossPrice.toFixed(2) + ' 元';
+        document.getElementById('result-stop-loss-amount-math-base').textContent = stopLossAmount.toFixed(2) + ' 元';
+        document.getElementById('result-take-profit-price-math-base').textContent = mathBaseTakeProfitPrice.toFixed(2) + ' 元';
+        document.getElementById('result-take-profit-amount-math-base').textContent = mathBaseTakeProfitAmount.toFixed(2) + ' 元';
+        
+        // 数学基准止盈操作方法
+        document.getElementById('operation-target-price-math-base').textContent = mathBaseTakeProfitPrice.toFixed(2) + ' 元';
+        document.getElementById('operation-share-count-math-base').textContent = shareCount + ' 股';
+        
+        // 趋势追踪止盈方案结果
+        document.getElementById('result-stock-name-trend-follow').textContent = stockName;
+        document.getElementById('result-buy-price-trend-follow').textContent = buyPrice.toFixed(2) + ' 元';
+        document.getElementById('result-share-count-trend-follow').textContent = shareCount + ' 股';
+        document.getElementById('result-position-amount-trend-follow').textContent = positionAmount.toFixed(2) + ' 元';
+        document.getElementById('result-position-ratio-trend-follow').textContent = positionRatioPercentage + '%';
+        document.getElementById('result-stop-loss-price-trend-follow').textContent = stopLossPrice.toFixed(2) + ' 元';
+        document.getElementById('result-stop-loss-amount-trend-follow').textContent = stopLossAmount.toFixed(2) + ' 元';
+        document.getElementById('result-take-profit-price-trend-follow').textContent = trendFollowTakeProfitPrice.toFixed(2) + ' 元';
+        document.getElementById('result-take-profit-amount-trend-follow').textContent = trendFollowTakeProfitAmount.toFixed(2) + ' 元';
+        
+        // 趋势追踪止盈操作方法
+        document.getElementById('operation-share-count-trend-follow').textContent = shareCount + ' 股';
+        
+        // 分批止盈方案结果
+        document.getElementById('result-stock-name-batch-taking').textContent = stockName;
+        document.getElementById('result-buy-price-batch-taking').textContent = buyPrice.toFixed(2) + ' 元';
+        document.getElementById('result-share-count-batch-taking').textContent = shareCount + ' 股';
+        document.getElementById('result-position-amount-batch-taking').textContent = positionAmount.toFixed(2) + ' 元';
+        document.getElementById('result-position-ratio-batch-taking').textContent = positionRatioPercentage + '%';
+        document.getElementById('result-stop-loss-price-batch-taking').textContent = stopLossPrice.toFixed(2) + ' 元';
+        document.getElementById('result-stop-loss-amount-batch-taking').textContent = stopLossAmount.toFixed(2) + ' 元';
+        document.getElementById('result-take-profit-price-batch-taking').textContent = batchTakingTakeProfitPrice.toFixed(2) + ' 元';
+        document.getElementById('result-take-profit-amount-batch-taking').textContent = batchTakingTakeProfitAmount.toFixed(2) + ' 元';
+        
+        // 分批止盈操作方法
+        // 计算分批止盈的价格点
+        const firstBatchTakeProfitPrice = buyPrice * (1 + stopLossPercent * 1); // 1:1 盈亏比
+        const secondBatchTakeProfitPrice = buyPrice * (1 + stopLossPercent * 2); // 2:1 盈亏比
+        
+        // 计算分批卖出的股数
+        const firstBatchShareCount = Math.floor(shareCount / 3);
+        const secondBatchShareCount = Math.floor(shareCount / 3);
+        const thirdBatchShareCount = shareCount - firstBatchShareCount - secondBatchShareCount;
+        
+        document.getElementById('operation-target-price-first-batch').textContent = firstBatchTakeProfitPrice.toFixed(2) + ' 元';
+        document.getElementById('operation-first-batch-share-count').textContent = firstBatchShareCount + ' 股';
+        document.getElementById('operation-target-price-second-batch').textContent = secondBatchTakeProfitPrice.toFixed(2) + ' 元';
+        document.getElementById('operation-second-batch-share-count').textContent = secondBatchShareCount + ' 股';
+        document.getElementById('operation-target-price-third-batch').textContent = batchTakingTakeProfitPrice.toFixed(2) + ' 元';
+        document.getElementById('operation-third-batch-share-count').textContent = thirdBatchShareCount + ' 股';
+        
+        // 情绪与缩量止盈方案结果
+        document.getElementById('result-stock-name-emotion-volume').textContent = stockName;
+        document.getElementById('result-buy-price-emotion-volume').textContent = buyPrice.toFixed(2) + ' 元';
+        document.getElementById('result-share-count-emotion-volume').textContent = shareCount + ' 股';
+        document.getElementById('result-position-amount-emotion-volume').textContent = positionAmount.toFixed(2) + ' 元';
+        document.getElementById('result-position-ratio-emotion-volume').textContent = positionRatioPercentage + '%';
+        document.getElementById('result-stop-loss-price-emotion-volume').textContent = stopLossPrice.toFixed(2) + ' 元';
+        document.getElementById('result-stop-loss-amount-emotion-volume').textContent = stopLossAmount.toFixed(2) + ' 元';
+        document.getElementById('result-take-profit-price-emotion-volume').textContent = emotionVolumeTakeProfitPrice.toFixed(2) + ' 元';
+        document.getElementById('result-take-profit-amount-emotion-volume').textContent = emotionVolumeTakeProfitAmount.toFixed(2) + ' 元';
+        
+        // 情绪与缩量止盈操作方法
+        const halfShareCount = Math.floor(shareCount / 2);
+        const remainingHalfShareCount = shareCount - halfShareCount;
+        
+        document.getElementById('operation-half-share-count-emotion-volume').textContent = halfShareCount + ' 股';
+        document.getElementById('operation-half-share-count-remaining').textContent = remainingHalfShareCount + ' 股';
+        
+        // 根据投资风格突出显示最匹配的方案
+        // 重置所有标题颜色
+        const mathBaseHeader = document.querySelector('#math-base .card-header h6');
+        const trendFollowHeader = document.querySelector('#trend-follow .card-header h6');
+        const batchTakingHeader = document.querySelector('#batch-taking .card-header h6');
+        const emotionVolumeHeader = document.querySelector('#emotion-volume .card-header h6');
+        
+        if(mathBaseHeader) mathBaseHeader.style.color = '';
+        if(trendFollowHeader) trendFollowHeader.style.color = '';
+        if(batchTakingHeader) batchTakingHeader.style.color = '';
+        if(emotionVolumeHeader) emotionVolumeHeader.style.color = '';
+        
+        // 设置最匹配方案的标题为红色
+        if (investmentStyle === 'aggressive') { // 爆发位匹配模式匹配情绪与缩量止盈法
+            if(emotionVolumeHeader) emotionVolumeHeader.style.color = 'red';
+        } else if (investmentStyle === 'trend') { // 标准趋势匹配模式匹配分批止盈法
+            if(batchTakingHeader) batchTakingHeader.style.color = 'red';
+        } else if (investmentStyle === 'support') { // 技术结构匹配模式匹配3:1盈亏比止盈法
+            if(mathBaseHeader) mathBaseHeader.style.color = 'red';
+        } else if (investmentStyle === 'atr') { // 波动率匹配模式匹配趋势追踪止盈法
+            if(trendFollowHeader) trendFollowHeader.style.color = 'red';
+        }
+        
+        // 显示结果卡片
+        document.getElementById('result-card').classList.remove('d-none');
+    });
+</script>
+{% endblock %}
